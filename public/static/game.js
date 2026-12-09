@@ -12,7 +12,7 @@
   const BUILD_GOAL = 8;
   const MAX_LIVES = 3;
   const SPEED = 260;
-  const CHICK_DRAIN = 3.2;
+  const CHICK_DRAIN = 2.4;
   const FEED_GAIN = 35;
   const FLEDGE_AGE = 50;
   const BEST_KEY = 'cardinal-nest-best';
