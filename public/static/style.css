@@ -1,1 +1,114 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: Arial, Helvetica, sans-serif;
+  background: linear-gradient(#2b4a2f, #15261a);
+  color: #fff;
+  display: flex;
+  justify-content: center;
+}
+
 h1 { font-family: Arial, Helvetica, sans-serif; }
+
+#game-page {
+  width: 100%;
+  max-width: 960px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#game-header h1 {
+  margin: 0 0 6px;
+  font-size: 26px;
+  color: #ffe066;
+  text-shadow: 0 2px 0 #7a1212;
+}
+
+#hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 15px;
+  font-weight: bold;
+}
+
+#hud span { background: rgba(0, 0, 0, 0.35); padding: 3px 9px; border-radius: 6px; }
+#hud-lives { color: #ff6b6b; letter-spacing: 2px; }
+#hud-score { color: #ffe066; }
+
+#stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 960 / 600;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  background: #87ceeb;
+}
+
+#game {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 20, 12, 0.55);
+}
+
+.panel {
+  max-width: 560px;
+  width: 88%;
+  background: rgba(255, 252, 240, 0.97);
+  color: #2b2118;
+  border-radius: 14px;
+  padding: 22px 26px;
+  text-align: center;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.panel h2 { margin: 0 0 10px; color: #a4161a; font-size: 28px; }
+.panel p { font-size: 15px; line-height: 1.45; }
+
+.howto {
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.6;
+  padding-left: 20px;
+  margin: 12px 0 16px;
+}
+
+.btn {
+  font: inherit;
+  font-weight: bold;
+  font-size: 17px;
+  background: #d62828;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 22px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #7a1212;
+}
+.btn:hover { background: #e63946; }
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #7a1212; }
+.btn-small { font-size: 15px; padding: 8px 16px; }
+
+#controls {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.hidden { display: none !important; }
