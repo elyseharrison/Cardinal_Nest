@@ -520,13 +520,6 @@
   bgCanvas.height = H;
   const bg = bgCanvas.getContext('2d');
 
-  function bgBlob(x, y, r, color) {
-    bg.fillStyle = color;
-    bg.beginPath();
-    bg.arc(x, y, r, 0, Math.PI * 2);
-    bg.fill();
-  }
-
   function bgCloud(x, y, s) {
     bg.fillStyle = 'rgba(255,255,255,0.92)';
     bg.beginPath();
@@ -536,7 +529,262 @@
     bg.fill();
   }
 
+  // Seeded random so the scenery looks the same on every load.
+  function rng(seed) {
+    let v = seed >>> 0;
+    return () => {
+      v = (Math.imul(v, 1664525) + 1013904223) >>> 0;
+      return v / 4294967296;
+    };
+  }
+
+  // Foliage: many small rotated leaves scattered inside a rough circle.
+  function leafCluster(cx, cy, r, palette, count, rnd) {
+    for (let i = 0; i < count; i++) {
+      const a = rnd() * Math.PI * 2;
+      const d = Math.sqrt(rnd()) * r;
+      const size = 4 + rnd() * 5;
+      bg.save();
+      bg.translate(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.75);
+      bg.rotate(rnd() * Math.PI);
+      bg.fillStyle = palette[Math.floor(rnd() * palette.length)];
+      bg.beginPath();
+      bg.ellipse(0, 0, size, size * 0.45, 0, 0, Math.PI * 2);
+      bg.fill();
+      bg.restore();
+    }
+  }
+
+  // Recursive branch. Records each tip so foliage can be placed there.
+  function limb(x, y, ang, len, w, depth, rnd, tips) {
+    const x2 = x + Math.cos(ang) * len;
+    const y2 = y + Math.sin(ang) * len;
+    bg.strokeStyle = '#6b4226';
+    bg.lineCap = 'round';
+    bg.lineWidth = w;
+    bg.beginPath();
+    bg.moveTo(x, y);
+    bg.lineTo(x2, y2);
+    bg.stroke();
+    if (depth <= 0) {
+      tips.push([x2, y2]);
+      return;
+    }
+    for (let k = 0; k < 3; k++) {
+      const spread = (k - 1) * 0.55 + (rnd() - 0.5) * 0.4;
+      limb(x2, y2, ang + spread, len * (0.7 + rnd() * 0.1), w * 0.7, depth - 1, rnd, tips);
+    }
+  }
+
+  function drawBrickBuilding() {
+    // Main wall, sitting on the paving line (bottom edge at y 334)
+    bg.fillStyle = '#b8553a';
+    bg.fillRect(300, 60, 340, 274);
+
+    // Brick courses and staggered joints
+    bg.strokeStyle = 'rgba(90,35,20,0.22)';
+    bg.lineWidth = 1;
+    for (let y = 68; y < 334; y += 8) {
+      bg.beginPath(); bg.moveTo(300, y); bg.lineTo(640, y); bg.stroke();
+    }
+    for (let row = 0; row < 34; row++) {
+      const y0 = 60 + row * 8;
+      const off = (row % 2) * 11;
+      for (let x = 300 + off; x < 640; x += 22) {
+        bg.beginPath(); bg.moveTo(x, y0); bg.lineTo(x, y0 + 8); bg.stroke();
+      }
+    }
+
+    // Cornice
+    bg.fillStyle = '#e8dcc0';
+    bg.fillRect(290, 44, 360, 10);
+    bg.fillStyle = '#8c3f2a';
+    bg.fillRect(290, 54, 360, 8);
+
+    // Upper windows: two rows of five, each with frame, glass, mullion and sill
+    for (let row = 0; row < 2; row++) {
+      for (let col = 0; col < 5; col++) {
+        const wx = 322 + col * 64;
+        const wy = 84 + row * 64;
+        bg.fillStyle = '#f3e9d2';
+        bg.fillRect(wx - 4, wy - 4, 44, 50);
+        bg.fillStyle = '#3d5a73';
+        bg.fillRect(wx, wy, 36, 42);
+        bg.fillStyle = 'rgba(255,255,255,0.25)';
+        bg.fillRect(wx + 3, wy + 3, 12, 14);
+        bg.fillStyle = '#f3e9d2';
+        bg.fillRect(wx + 17, wy, 2, 42);
+        bg.fillStyle = '#e8dcc0';
+        bg.fillRect(wx - 6, wy + 46, 48, 5);
+      }
+    }
+
+    // Ground-floor arcade: a lintel band and six arched openings
+    bg.fillStyle = '#e8dcc0';
+    bg.fillRect(296, 236, 352, 10);
+    for (let i = 0; i < 6; i++) {
+      const x0 = 302 + i * 58;
+      bg.fillStyle = '#5a2c1c';
+      bg.fillRect(x0, 262, 40, 68);
+      bg.beginPath();
+      bg.arc(x0 + 20, 262, 20, Math.PI, 0);
+      bg.fill();
+    }
+
+    // Plinth so the building reads as standing on the ground
+    bg.fillStyle = '#8c3f2a';
+    bg.fillRect(296, 322, 352, 12);
+    bg.fillStyle = '#e8dcc0';
+    bg.fillRect(296, 322, 352, 2);
+  }
+
+  // Open wooden bell tower, following the reference photo: four posts,
+  // a bell hung from a cross beam with diagonal braces, a terracotta hip roof
+  // and a stone planter with red flowers at the base.
+  function drawBellTower(rnd) {
+    const roofTop = 42;
+    const eave = 118;
+
+    // Shadow on the paving
+    bg.fillStyle = 'rgba(60,20,10,0.25)';
+    bg.beginPath(); bg.ellipse(248, 330, 110, 7, 0, 0, Math.PI * 2); bg.fill();
+
+    // Four posts with a faint grain
+    for (const px of [176, 212, 278, 314]) {
+      bg.fillStyle = '#a9783f';
+      bg.fillRect(px, 124, 12, 196);
+      bg.strokeStyle = 'rgba(90,50,20,0.35)';
+      bg.lineWidth = 1;
+      bg.beginPath(); bg.moveTo(px + 4, 130); bg.lineTo(px + 4, 316); bg.stroke();
+      bg.beginPath(); bg.moveTo(px + 9, 132); bg.lineTo(px + 9, 316); bg.stroke();
+    }
+
+    // Cross beam for the bell
+    bg.fillStyle = '#8a5c2c';
+    bg.fillRect(176, 150, 150, 9);
+
+    // Diagonal braces from the posts to the beam
+    bg.strokeStyle = '#8a5c2c';
+    bg.lineWidth = 6;
+    bg.beginPath(); bg.moveTo(182, 159); bg.lineTo(214, 192); bg.stroke();
+    bg.beginPath(); bg.moveTo(320, 159); bg.lineTo(282, 192); bg.stroke();
+
+    // Bell: hanger, bronze body, rim and clapper
+    bg.fillStyle = '#8a5c2c';
+    bg.fillRect(246, 158, 4, 8);
+    bg.fillStyle = '#c9a227';
+    bg.beginPath();
+    bg.moveTo(236, 170);
+    bg.quadraticCurveTo(240, 162, 248, 162);
+    bg.quadraticCurveTo(256, 162, 260, 170);
+    bg.quadraticCurveTo(268, 188, 272, 194);
+    bg.lineTo(224, 194);
+    bg.quadraticCurveTo(228, 188, 236, 170);
+    bg.closePath();
+    bg.fill();
+    bg.fillStyle = 'rgba(255,240,180,0.6)';
+    bg.beginPath(); bg.ellipse(242, 178, 3, 6, 0, 0, Math.PI * 2); bg.fill();
+    bg.fillStyle = '#a07d1c';
+    bg.fillRect(222, 192, 52, 5);
+    bg.fillStyle = '#6b4f10';
+    bg.beginPath(); bg.arc(248, 199, 3, 0, Math.PI * 2); bg.fill();
+
+    // Signs posted on the posts
+    bg.fillStyle = '#f7f3ea';
+    bg.fillRect(222, 250, 14, 18);
+    bg.fillRect(286, 216, 12, 14);
+    bg.fillStyle = '#d62828';
+    bg.fillRect(224, 256, 10, 4);
+    bg.fillRect(288, 221, 8, 3);
+
+    // Terracotta hip roof
+    bg.fillStyle = '#c8643b';
+    bg.beginPath();
+    bg.moveTo(216, roofTop);
+    bg.lineTo(282, roofTop);
+    bg.lineTo(346, eave);
+    bg.lineTo(146, eave);
+    bg.closePath();
+    bg.fill();
+    // Tile rows that widen toward the eave
+    bg.strokeStyle = '#a24f2c';
+    bg.lineWidth = 1.2;
+    for (let y = roofTop + 6; y < eave - 2; y += 6) {
+      const t = (y - roofTop) / (eave - roofTop);
+      const left = 216 - t * 70;
+      const right = 282 + t * 64;
+      bg.beginPath(); bg.moveTo(left, y); bg.lineTo(right, y); bg.stroke();
+      for (let x = left + ((y / 6) % 2) * 5; x < right; x += 10) {
+        bg.beginPath(); bg.moveTo(x, y); bg.lineTo(x, y + 6); bg.stroke();
+      }
+    }
+    // Ridge cap and scalloped eave
+    bg.fillStyle = '#8f3f22';
+    bg.fillRect(214, roofTop - 4, 70, 5);
+    bg.fillStyle = '#a84f2c';
+    for (let x = 146; x < 346; x += 10) {
+      bg.beginPath(); bg.arc(x + 5, eave, 5, 0, Math.PI); bg.fill();
+    }
+    bg.fillStyle = 'rgba(40,20,10,0.25)';
+    bg.fillRect(150, eave + 6, 192, 5);
+
+    // Stone planter with greenery and red flowers
+    bg.fillStyle = '#d9d2c3';
+    bg.fillRect(160, 318, 170, 16);
+    bg.fillStyle = '#efe9dc';
+    bg.fillRect(156, 316, 178, 4);
+    leafCluster(245, 322, 80, ['#3a7d44', '#2f6b38', '#4f9a45'], 60, rnd);
+    bg.fillStyle = '#e63946';
+    for (const [x, y] of [[190, 314], [206, 310], [236, 312], [262, 309], [298, 313], [222, 318], [280, 318]]) {
+      bg.beginPath(); bg.arc(x, y, 3, 0, Math.PI * 2); bg.fill();
+    }
+  }
+
+  function drawAutumnTree(rnd) {
+    const baseX = 764;
+    const baseY = 338;
+    const forkY = 250;
+
+    // Shadow at the base
+    bg.fillStyle = 'rgba(60,20,10,0.25)';
+    bg.beginPath(); bg.ellipse(780, baseY, 110, 9, 0, 0, Math.PI * 2); bg.fill();
+
+    // Tapered trunk with bark lines
+    bg.fillStyle = '#6b4226';
+    bg.beginPath();
+    bg.moveTo(baseX - 16, baseY);
+    bg.lineTo(baseX + 16, baseY);
+    bg.lineTo(baseX + 8, forkY);
+    bg.lineTo(baseX - 8, forkY);
+    bg.closePath();
+    bg.fill();
+    bg.strokeStyle = 'rgba(40,20,10,0.35)';
+    bg.lineWidth = 1.5;
+    for (let i = -1; i <= 1; i++) {
+      bg.beginPath(); bg.moveTo(baseX + i * 6, baseY - 4); bg.lineTo(baseX + i * 4, forkY + 8); bg.stroke();
+    }
+
+    // Low limb that holds the nest. Ends at NEST (650, 262).
+    const nestTips = [];
+    limb(baseX - 2, 256, Math.PI - 0.053, 114, 7, 0, rnd, nestTips);
+
+    // Crown: four main limbs, each splitting into smaller ones
+    const tips = [];
+    for (let k = 0; k < 4; k++) {
+      const ang = -Math.PI / 2 + (k - 1.5) * 0.45 + (rnd() - 0.5) * 0.2;
+      limb(baseX, forkY, ang, 92 + rnd() * 20, 11, 3, rnd, tips);
+    }
+
+    // Foliage: a darker shade pass, then warm autumn leaves on top
+    const shade = ['#a8581f', '#8a4a1c', '#7a5a1a'];
+    const warm = ['#f4a261', '#e9a23b', '#e76f51', '#f2c14e', '#d68c45', '#e9c46a', '#c8642e'];
+    for (const [x, y] of tips) leafCluster(x + 4, y + 5, 36, shade, 12, rnd);
+    for (const [x, y] of tips) leafCluster(x, y, 34, warm, 14, rnd);
+  }
+
   function buildScene() {
+    const rnd = rng(42);
+
     // Sky and sun
     const sky = bg.createLinearGradient(0, 0, 0, 340);
     sky.addColorStop(0, '#5fb3e6');
@@ -550,76 +798,14 @@
     bgCloud(330, 56, 0.9);
     bgCloud(520, 110, 0.7);
 
-    // Distant trees behind the bell tower
-    bgBlob(40, 170, 62, '#2d6a4f');
-    bgBlob(120, 130, 70, '#40916c');
-    bgBlob(210, 150, 60, '#2d6a4f');
-    bgBlob(260, 110, 50, '#52b788');
+    // Distant green trees, made of leaf clusters
+    const greens = ['#2d6a4f', '#40916c', '#52b788', '#358f5f'];
+    leafCluster(60, 180, 70, ['#1f4d38', '#2d6a4f'], 50, rnd);
+    leafCluster(60, 180, 66, greens, 70, rnd);
+    leafCluster(150, 140, 70, ['#1f4d38', '#2d6a4f'], 50, rnd);
+    leafCluster(150, 140, 66, greens, 70, rnd);
 
-    // Brick academic building
-    bg.fillStyle = '#b8553a';
-    bg.fillRect(300, 60, 340, 240);
-    bg.fillStyle = '#8c3f2a';
-    bg.fillRect(290, 48, 360, 16);
-    for (let row = 0; row < 2; row++) {
-      for (let col = 0; col < 5; col++) {
-        const wx = 325 + col * 66;
-        const wy = 80 + row * 70;
-        bg.fillStyle = '#f3e9d2';
-        bg.fillRect(wx - 4, wy - 4, 46, 46);
-        bg.fillStyle = '#3d5a73';
-        bg.fillRect(wx, wy, 38, 38);
-        bg.fillStyle = 'rgba(255,255,255,0.25)';
-        bg.fillRect(wx, wy, 18, 18);
-      }
-    }
-    // Covered arcade along the ground floor
-    bg.fillStyle = '#f3e9d2';
-    bg.fillRect(330, 232, 290, 10);
-    bg.fillStyle = '#7a3324';
-    bg.fillRect(330, 242, 290, 58);
-    bg.fillStyle = '#e8dcc0';
-    for (const x of [330, 390, 450, 510, 570, 618]) bg.fillRect(x, 242, 10, 58);
-
-    // Wooden bell tower (left)
-    bg.fillStyle = '#b07a45';
-    bg.fillRect(172, 118, 12, 215);
-    bg.fillRect(296, 118, 12, 215);
-    bg.fillRect(166, 150, 150, 10);
-    bg.fillStyle = '#d4a017';
-    bg.beginPath(); bg.ellipse(240, 170, 10, 12, 0, 0, Math.PI * 2); bg.fill();
-    bg.fillStyle = '#8a6a10';
-    bg.beginPath(); bg.arc(240, 183, 3, 0, Math.PI * 2); bg.fill();
-    bg.fillStyle = '#c8643b';
-    bg.beginPath();
-    bg.moveTo(146, 122); bg.lineTo(334, 122); bg.lineTo(296, 86); bg.lineTo(184, 86);
-    bg.closePath(); bg.fill();
-    bg.fillRect(200, 70, 80, 16);
-    bg.strokeStyle = '#a24f2c';
-    bg.lineWidth = 1.5;
-    for (let y = 92; y < 122; y += 6) {
-      bg.beginPath(); bg.moveTo(150, y); bg.lineTo(330, y); bg.stroke();
-    }
-
-    // Autumn tree on the right: trunk, branch for the nest, canopy
-    bg.fillStyle = '#6b4226';
-    bg.beginPath();
-    bg.moveTo(742, 500); bg.lineTo(778, 500); bg.lineTo(768, 300); bg.lineTo(752, 300);
-    bg.closePath(); bg.fill();
-    bg.strokeStyle = '#6b4226';
-    bg.lineCap = 'round';
-    bg.lineWidth = 8;
-    bg.beginPath(); bg.moveTo(756, 300); bg.lineTo(640, 270); bg.stroke();
-    bg.lineWidth = 6;
-    bg.beginPath(); bg.moveTo(762, 310); bg.lineTo(860, 280); bg.stroke();
-    const leaves = [
-      [690, 250, 40, '#d68c45'], [720, 180, 48, '#e9a23b'], [760, 130, 66, '#f4a261'],
-      [830, 110, 60, '#e76f51'], [880, 190, 60, '#d68c45'], [800, 220, 64, '#f2c14e'],
-      [870, 260, 44, '#c8642e'], [910, 130, 46, '#f4a261'], [730, 80, 44, '#e9c46a'],
-    ];
-    for (const [x, y, r, c] of leaves) bgBlob(x, y, r, c);
-
-    // Brick paving (middle band)
+    // Paving band, then the building standing on it
     const pave = bg.createLinearGradient(0, 330, 0, GROUND_Y);
     pave.addColorStop(0, '#c9785a');
     pave.addColorStop(1, '#b5664a');
@@ -637,8 +823,8 @@
         bg.beginPath(); bg.moveTo(x, y0); bg.lineTo(x, y0 + 10); bg.stroke();
       }
     }
-    bg.fillStyle = 'rgba(60,20,10,0.22)';
-    bg.beginPath(); bg.ellipse(770, 478, 90, 14, 0, 0, Math.PI * 2); bg.fill();
+
+    drawBrickBuilding();
 
     // Lawn with grass blades
     const lawn = bg.createLinearGradient(0, GROUND_Y, 0, H);
@@ -653,16 +839,14 @@
       bg.beginPath(); bg.moveTo(x, GROUND_Y + 4); bg.lineTo(x + h * 0.3, GROUND_Y + 4 - h); bg.stroke();
     }
 
-    // Bushes and a flower bed by the tower
-    for (const [x, y, r] of [[60, 528, 26], [190, 524, 22], [380, 530, 28], [470, 526, 20]]) {
-      bgBlob(x, y, r, '#3a7d44');
-      bgBlob(x + r * 0.9, y + 4, r * 0.8, '#3a7d44');
-      bgBlob(x - r * 0.9, y + 4, r * 0.8, '#3a7d44');
+    drawBellTower(rnd);
+
+    // Bushes along the front
+    for (const [x, y, r] of [[60, 528, 26], [400, 530, 28], [480, 526, 20], [720, 532, 24]]) {
+      leafCluster(x, y, r, ['#3a7d44', '#2f6b38', '#4f9a45'], 26, rnd);
     }
-    bg.fillStyle = '#e63946';
-    for (const [x, y] of [[225, 520], [245, 514], [262, 522], [236, 528]]) {
-      bg.beginPath(); bg.arc(x, y, 3, 0, Math.PI * 2); bg.fill();
-    }
+
+    drawAutumnTree(rnd);
   }
 
   function drawNest() {
