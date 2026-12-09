@@ -6,8 +6,10 @@
   const W = 960;
   const H = 600;
   const GROUND_Y = 530;
-  // Nest sits on a branch of the large autumn tree in the campus photo.
-  const NEST = { x: 680, y: 390 };
+  // Nest sits on a lower branch of the large autumn tree in the campus photo.
+  const NEST = { x: 566, y: 196 };
+  // The full photo is drawn across the top of the canvas; the rest is brick paving.
+  const PHOTO_H = Math.round((W * 441) / 1568);
   const NEST_REACH = 62;
   const BUILD_GOAL = 8;
   const MAX_LIVES = 3;
@@ -67,7 +69,7 @@
   function spawnTwig() {
     let x;
     do { x = rand(20, W - 20); } while (x > 520 && x < 690);
-    game.twigs.push({ x, y: rand(250, 500), rot: rand(-0.8, 0.8), ph: rand(0, 6.28) });
+    game.twigs.push({ x, y: rand(300, 520), rot: rand(-0.8, 0.8), ph: rand(0, 6.28) });
   }
 
   function spawnBug() {
@@ -517,19 +519,25 @@
   }
 
   // ---------- Rendering ----------
-  // Draw the campus photo to cover the canvas (centered horizontally, bottom aligned).
+  // The photo fills the top of the canvas at its true aspect ratio. Its own
+  // brick paving (bottom strip of the photo) is stretched down to fill the rest.
+  const PAVE_SRC_Y = 300; // paving starts about here in the source photo
   function drawCampus() {
     if (!campusImg.complete || !campusImg.naturalWidth) {
-      ctx.fillStyle = '#87ceeb';
+      ctx.fillStyle = '#a84f35';
       ctx.fillRect(0, 0, W, H);
       return;
     }
-    const iw = campusImg.naturalWidth;
-    const ih = campusImg.naturalHeight;
-    const scale = Math.max(W / iw, H / ih);
-    const dw = iw * scale;
-    const dh = ih * scale;
-    ctx.drawImage(campusImg, (W - dw) / 2, H - dh, dw, dh);
+    const sh = campusImg.naturalHeight;
+    ctx.drawImage(campusImg, 0, 0, W, PHOTO_H);
+    ctx.drawImage(campusImg, 0, PAVE_SRC_Y, campusImg.naturalWidth, sh - PAVE_SRC_Y,
+      0, PHOTO_H, W, H - PHOTO_H);
+    // Faint brick joints so the stretched paving still reads as brick.
+    ctx.strokeStyle = 'rgba(70,30,20,0.18)';
+    ctx.lineWidth = 1;
+    for (let y = PHOTO_H + 12; y < H; y += 14) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
   }
 
   function drawNest() {
