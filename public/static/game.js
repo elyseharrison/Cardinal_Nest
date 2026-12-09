@@ -6,8 +6,8 @@
   const W = 960;
   const H = 600;
   const GROUND_Y = 530;
-  const TREE_X = 600;
-  const NEST = { x: 600, y: 232 };
+  // Nest sits on a branch of the large autumn tree in the campus photo.
+  const NEST = { x: 680, y: 390 };
   const NEST_REACH = 62;
   const BUILD_GOAL = 8;
   const MAX_LIVES = 3;
@@ -60,12 +60,8 @@
   const pointer = { down: false, x: 0, y: 0 };
   let pendingPeck = false;
 
-  const grass = Array.from({ length: 140 }, () => ({ x: rand(0, W), h: rand(6, 16) }));
-  const clouds = [
-    { x: 100, y: 70, s: 1, v: 8 },
-    { x: 430, y: 110, s: 0.8, v: 5 },
-    { x: 760, y: 55, s: 1.2, v: 10 },
-  ];
+  const campusImg = new Image();
+  campusImg.src = '/static/campus.jpg';
 
   // ---------- Game setup ----------
   function spawnTwig() {
@@ -521,93 +517,19 @@
   }
 
   // ---------- Rendering ----------
-  function drawSky() {
-    const grd = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
-    grd.addColorStop(0, '#5fb3e6');
-    grd.addColorStop(1, '#d7f0ff');
-    ctx.fillStyle = grd;
-    ctx.fillRect(0, 0, W, GROUND_Y + 4);
-
-    ctx.fillStyle = 'rgba(255,236,160,0.35)';
-    ctx.beginPath(); ctx.arc(120, 80, 70, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#ffe98a';
-    ctx.beginPath(); ctx.arc(120, 80, 34, 0, Math.PI * 2); ctx.fill();
-
-    for (const c of clouds) {
-      const x = ((c.x + game.time * c.v) % (W + 240)) - 120;
-      drawCloud(x, c.y, c.s);
+  // Draw the campus photo to cover the canvas (centered horizontally, bottom aligned).
+  function drawCampus() {
+    if (!campusImg.complete || !campusImg.naturalWidth) {
+      ctx.fillStyle = '#87ceeb';
+      ctx.fillRect(0, 0, W, H);
+      return;
     }
-  }
-
-  function drawCloud(x, y, s) {
-    ctx.fillStyle = 'rgba(255,255,255,0.92)';
-    ctx.beginPath();
-    ctx.arc(x, y, 22 * s, 0, Math.PI * 2);
-    ctx.arc(x + 26 * s, y - 10 * s, 28 * s, 0, Math.PI * 2);
-    ctx.arc(x + 54 * s, y, 22 * s, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  function drawHills() {
-    ctx.fillStyle = '#a8d5a2';
-    ctx.beginPath(); ctx.ellipse(180, GROUND_Y + 10, 340, 90, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#8cc084';
-    ctx.beginPath(); ctx.ellipse(760, GROUND_Y + 20, 300, 80, 0, 0, Math.PI * 2); ctx.fill();
-  }
-
-  function drawTree() {
-    ctx.fillStyle = '#6b4226';
-    ctx.beginPath();
-    ctx.moveTo(TREE_X - 14, GROUND_Y + 6);
-    ctx.lineTo(TREE_X + 14, GROUND_Y + 6);
-    ctx.lineTo(TREE_X + 8, 240);
-    ctx.lineTo(TREE_X - 8, 240);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.strokeStyle = '#6b4226';
-    ctx.lineCap = 'round';
-    ctx.lineWidth = 9;
-    ctx.beginPath(); ctx.moveTo(TREE_X, 300); ctx.lineTo(TREE_X - 44, 262); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(TREE_X + 1, 290); ctx.lineTo(TREE_X + 48, 252); ctx.stroke();
-
-    const blobs = [
-      [-70, 30, 62, '#2d6a4f'], [-20, -20, 80, '#40916c'], [40, -30, 78, '#2d6a4f'],
-      [85, 25, 60, '#40916c'], [-35, 70, 50, '#52b788'], [30, 75, 52, '#52b788'],
-      [0, 10, 85, '#358f5f'],
-    ];
-    for (const [dx, dy, r, c] of blobs) {
-      ctx.fillStyle = c;
-      ctx.beginPath(); ctx.arc(TREE_X + dx, 150 + dy, r, 0, Math.PI * 2); ctx.fill();
-    }
-  }
-
-  function drawGround() {
-    const grd = ctx.createLinearGradient(0, GROUND_Y, 0, H);
-    grd.addColorStop(0, '#7cc46a');
-    grd.addColorStop(1, '#4f9a45');
-    ctx.fillStyle = grd;
-    ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
-    ctx.strokeStyle = '#3f8337';
-    ctx.lineWidth = 2;
-    for (const blade of grass) {
-      ctx.beginPath();
-      ctx.moveTo(blade.x, GROUND_Y + 4);
-      ctx.lineTo(blade.x + blade.h * 0.3, GROUND_Y + 4 - blade.h);
-      ctx.stroke();
-    }
-  }
-
-  function drawBushes() {
-    const bushes = [[40, GROUND_Y + 4, 28], [170, GROUND_Y + 2, 22], [330, GROUND_Y + 6, 30], [470, GROUND_Y + 3, 20]];
-    ctx.fillStyle = '#3a7d44';
-    for (const [x, y, r] of bushes) {
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.arc(x + r * 0.9, y + 4, r * 0.8, 0, Math.PI * 2);
-      ctx.arc(x - r * 0.9, y + 4, r * 0.8, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    const iw = campusImg.naturalWidth;
+    const ih = campusImg.naturalHeight;
+    const scale = Math.max(W / iw, H / ih);
+    const dw = iw * scale;
+    const dh = ih * scale;
+    ctx.drawImage(campusImg, (W - dw) / 2, H - dh, dw, dh);
   }
 
   function drawNest() {
@@ -915,11 +837,7 @@
 
   function render() {
     ctx.clearRect(0, 0, W, H);
-    drawSky();
-    drawHills();
-    drawTree();
-    drawGround();
-    drawBushes();
+    drawCampus();
     drawNest();
     drawItems();
     drawTwigsAndBugs();
