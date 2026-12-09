@@ -6,10 +6,8 @@
   const W = 960;
   const H = 600;
   const GROUND_Y = 530;
-  // Nest sits on a lower branch of the large autumn tree in the campus photo.
-  const NEST = { x: 566, y: 196 };
-  // The full photo is drawn across the top of the canvas; the rest is brick paving.
-  const PHOTO_H = Math.round((W * 441) / 1568);
+  // Nest sits on the branch of the autumn tree in the cartoon campus scene.
+  const NEST = { x: 650, y: 262 };
   const NEST_REACH = 62;
   const BUILD_GOAL = 8;
   const MAX_LIVES = 3;
@@ -61,9 +59,6 @@
   };
   const pointer = { down: false, x: 0, y: 0 };
   let pendingPeck = false;
-
-  const campusImg = new Image();
-  campusImg.src = '/static/campus.jpg';
 
   // ---------- Game setup ----------
   function spawnTwig() {
@@ -519,24 +514,154 @@
   }
 
   // ---------- Rendering ----------
-  // The photo fills the top of the canvas at its true aspect ratio. Its own
-  // brick paving (bottom strip of the photo) is stretched down to fill the rest.
-  const PAVE_SRC_Y = 300; // paving starts about here in the source photo
-  function drawCampus() {
-    if (!campusImg.complete || !campusImg.naturalWidth) {
-      ctx.fillStyle = '#a84f35';
-      ctx.fillRect(0, 0, W, H);
-      return;
+  // ---------- Cartoon campus background (drawn once, then reused) ----------
+  const bgCanvas = document.createElement('canvas');
+  bgCanvas.width = W;
+  bgCanvas.height = H;
+  const bg = bgCanvas.getContext('2d');
+
+  function bgBlob(x, y, r, color) {
+    bg.fillStyle = color;
+    bg.beginPath();
+    bg.arc(x, y, r, 0, Math.PI * 2);
+    bg.fill();
+  }
+
+  function bgCloud(x, y, s) {
+    bg.fillStyle = 'rgba(255,255,255,0.92)';
+    bg.beginPath();
+    bg.arc(x, y, 22 * s, 0, Math.PI * 2);
+    bg.arc(x + 26 * s, y - 10 * s, 28 * s, 0, Math.PI * 2);
+    bg.arc(x + 54 * s, y, 22 * s, 0, Math.PI * 2);
+    bg.fill();
+  }
+
+  function buildScene() {
+    // Sky and sun
+    const sky = bg.createLinearGradient(0, 0, 0, 340);
+    sky.addColorStop(0, '#5fb3e6');
+    sky.addColorStop(1, '#d7f0ff');
+    bg.fillStyle = sky;
+    bg.fillRect(0, 0, W, H);
+    bg.fillStyle = 'rgba(255,236,160,0.35)';
+    bg.beginPath(); bg.arc(120, 80, 70, 0, Math.PI * 2); bg.fill();
+    bg.fillStyle = '#ffe98a';
+    bg.beginPath(); bg.arc(120, 80, 34, 0, Math.PI * 2); bg.fill();
+    bgCloud(330, 56, 0.9);
+    bgCloud(520, 110, 0.7);
+
+    // Distant trees behind the bell tower
+    bgBlob(40, 170, 62, '#2d6a4f');
+    bgBlob(120, 130, 70, '#40916c');
+    bgBlob(210, 150, 60, '#2d6a4f');
+    bgBlob(260, 110, 50, '#52b788');
+
+    // Brick academic building
+    bg.fillStyle = '#b8553a';
+    bg.fillRect(300, 60, 340, 240);
+    bg.fillStyle = '#8c3f2a';
+    bg.fillRect(290, 48, 360, 16);
+    for (let row = 0; row < 2; row++) {
+      for (let col = 0; col < 5; col++) {
+        const wx = 325 + col * 66;
+        const wy = 80 + row * 70;
+        bg.fillStyle = '#f3e9d2';
+        bg.fillRect(wx - 4, wy - 4, 46, 46);
+        bg.fillStyle = '#3d5a73';
+        bg.fillRect(wx, wy, 38, 38);
+        bg.fillStyle = 'rgba(255,255,255,0.25)';
+        bg.fillRect(wx, wy, 18, 18);
+      }
     }
-    const sh = campusImg.naturalHeight;
-    ctx.drawImage(campusImg, 0, 0, W, PHOTO_H);
-    ctx.drawImage(campusImg, 0, PAVE_SRC_Y, campusImg.naturalWidth, sh - PAVE_SRC_Y,
-      0, PHOTO_H, W, H - PHOTO_H);
-    // Faint brick joints so the stretched paving still reads as brick.
-    ctx.strokeStyle = 'rgba(70,30,20,0.18)';
-    ctx.lineWidth = 1;
-    for (let y = PHOTO_H + 12; y < H; y += 14) {
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    // Covered arcade along the ground floor
+    bg.fillStyle = '#f3e9d2';
+    bg.fillRect(330, 232, 290, 10);
+    bg.fillStyle = '#7a3324';
+    bg.fillRect(330, 242, 290, 58);
+    bg.fillStyle = '#e8dcc0';
+    for (const x of [330, 390, 450, 510, 570, 618]) bg.fillRect(x, 242, 10, 58);
+
+    // Wooden bell tower (left)
+    bg.fillStyle = '#b07a45';
+    bg.fillRect(172, 118, 12, 215);
+    bg.fillRect(296, 118, 12, 215);
+    bg.fillRect(166, 150, 150, 10);
+    bg.fillStyle = '#d4a017';
+    bg.beginPath(); bg.ellipse(240, 170, 10, 12, 0, 0, Math.PI * 2); bg.fill();
+    bg.fillStyle = '#8a6a10';
+    bg.beginPath(); bg.arc(240, 183, 3, 0, Math.PI * 2); bg.fill();
+    bg.fillStyle = '#c8643b';
+    bg.beginPath();
+    bg.moveTo(146, 122); bg.lineTo(334, 122); bg.lineTo(296, 86); bg.lineTo(184, 86);
+    bg.closePath(); bg.fill();
+    bg.fillRect(200, 70, 80, 16);
+    bg.strokeStyle = '#a24f2c';
+    bg.lineWidth = 1.5;
+    for (let y = 92; y < 122; y += 6) {
+      bg.beginPath(); bg.moveTo(150, y); bg.lineTo(330, y); bg.stroke();
+    }
+
+    // Autumn tree on the right: trunk, branch for the nest, canopy
+    bg.fillStyle = '#6b4226';
+    bg.beginPath();
+    bg.moveTo(742, 500); bg.lineTo(778, 500); bg.lineTo(768, 300); bg.lineTo(752, 300);
+    bg.closePath(); bg.fill();
+    bg.strokeStyle = '#6b4226';
+    bg.lineCap = 'round';
+    bg.lineWidth = 8;
+    bg.beginPath(); bg.moveTo(756, 300); bg.lineTo(640, 270); bg.stroke();
+    bg.lineWidth = 6;
+    bg.beginPath(); bg.moveTo(762, 310); bg.lineTo(860, 280); bg.stroke();
+    const leaves = [
+      [690, 250, 40, '#d68c45'], [720, 180, 48, '#e9a23b'], [760, 130, 66, '#f4a261'],
+      [830, 110, 60, '#e76f51'], [880, 190, 60, '#d68c45'], [800, 220, 64, '#f2c14e'],
+      [870, 260, 44, '#c8642e'], [910, 130, 46, '#f4a261'], [730, 80, 44, '#e9c46a'],
+    ];
+    for (const [x, y, r, c] of leaves) bgBlob(x, y, r, c);
+
+    // Brick paving (middle band)
+    const pave = bg.createLinearGradient(0, 330, 0, GROUND_Y);
+    pave.addColorStop(0, '#c9785a');
+    pave.addColorStop(1, '#b5664a');
+    bg.fillStyle = pave;
+    bg.fillRect(0, 330, W, GROUND_Y - 330);
+    bg.strokeStyle = 'rgba(90,40,25,0.22)';
+    bg.lineWidth = 1;
+    for (let y = 340; y < GROUND_Y; y += 10) {
+      bg.beginPath(); bg.moveTo(0, y); bg.lineTo(W, y); bg.stroke();
+    }
+    for (let row = 0; row < 20; row++) {
+      const y0 = 330 + row * 10;
+      const off = (row % 2) * 14;
+      for (let x = off; x < W; x += 28) {
+        bg.beginPath(); bg.moveTo(x, y0); bg.lineTo(x, y0 + 10); bg.stroke();
+      }
+    }
+    bg.fillStyle = 'rgba(60,20,10,0.22)';
+    bg.beginPath(); bg.ellipse(770, 478, 90, 14, 0, 0, Math.PI * 2); bg.fill();
+
+    // Lawn with grass blades
+    const lawn = bg.createLinearGradient(0, GROUND_Y, 0, H);
+    lawn.addColorStop(0, '#7cc46a');
+    lawn.addColorStop(1, '#4f9a45');
+    bg.fillStyle = lawn;
+    bg.fillRect(0, GROUND_Y, W, H - GROUND_Y);
+    bg.strokeStyle = '#3f8337';
+    bg.lineWidth = 2;
+    for (let x = 5; x < W; x += 23) {
+      const h = 8 + (x % 3) * 3;
+      bg.beginPath(); bg.moveTo(x, GROUND_Y + 4); bg.lineTo(x + h * 0.3, GROUND_Y + 4 - h); bg.stroke();
+    }
+
+    // Bushes and a flower bed by the tower
+    for (const [x, y, r] of [[60, 528, 26], [190, 524, 22], [380, 530, 28], [470, 526, 20]]) {
+      bgBlob(x, y, r, '#3a7d44');
+      bgBlob(x + r * 0.9, y + 4, r * 0.8, '#3a7d44');
+      bgBlob(x - r * 0.9, y + 4, r * 0.8, '#3a7d44');
+    }
+    bg.fillStyle = '#e63946';
+    for (const [x, y] of [[225, 520], [245, 514], [262, 522], [236, 528]]) {
+      bg.beginPath(); bg.arc(x, y, 3, 0, Math.PI * 2); bg.fill();
     }
   }
 
@@ -845,7 +970,7 @@
 
   function render() {
     ctx.clearRect(0, 0, W, H);
-    drawCampus();
+    ctx.drawImage(bgCanvas, 0, 0);
     drawNest();
     drawItems();
     drawTwigsAndBugs();
@@ -974,6 +1099,7 @@
     requestAnimationFrame(frame);
   }
 
+  buildScene();
   newGame(); // idle preview behind the start screen
   requestAnimationFrame(frame);
 })();
